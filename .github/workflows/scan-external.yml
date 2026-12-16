@@ -1,54 +1,14 @@
-name: 外部仓库安全扫描
+name: 测试手动工作流
 on:
   workflow_dispatch:
     inputs:
-      repo_url:
-        description: '目标仓库 URL（例如 https://github.com/xxx/yyy.git）'
-        required: true
-      subdirectory:
-        description: '子目录（可选，Monorepo，例如 packages/app，空则扫描根目录）'
+      msg:
+        description: 测试输入
         required: false
-
-permissions:
-  contents: read
-  security-events: write
+        default: hello
 
 jobs:
-  scan:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - name: 检出目标仓库
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.inputs.repo_url }}
-          path: target-repo
-          fetch-depth: 1
-
-      - name: 安装 Trivy
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          install-only: true
-
-      - name: 运行Trivy扫描
-        run: |
-          cd target-repo
-          SCAN_DIR="${{ github.event.inputs.subdirectory || '.' }}"
-          trivy fs \
-            --exit-code 0 \
-            --severity CRITICAL,HIGH \
-            --format sarif \
-            --output ../trivy-result.sarif \
-            "$SCAN_DIR"
-
-      - name: 上传SARIF报告到Code Scanning
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: trivy-result.sarif
-
-      - name: 保存报告Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: trivy-scan-report
-          path: trivy-result.sarif
-          retention-days: 14
-
+      - run: echo ${{ github.event.inputs.msg }}
