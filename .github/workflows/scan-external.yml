@@ -1,5 +1,4 @@
 name: 外部仓库安全扫描
-
 on:
   workflow_dispatch:
     inputs:
@@ -12,51 +11,44 @@ on:
 
 permissions:
   contents: read
-  security-events: write  # 上传 SARIF 必需
+  security-events: write
 
 jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - name: 检出调度仓库
-        uses: actions/checkout@v4
-
       - name: 检出目标仓库
         uses: actions/checkout@v4
         with:
-          repository: ${{ inputs.repo_url }}
+          repository: ${{ github.event.inputs.repo_url }}
           path: target-repo
-          fetch-depth: 1  # 改成1，只拉最新commit，速度更快；需要完整git历史再改成0
-          # 私有仓库取消下面注释，在仓库secrets里添加 TARGET_REPO_TOKEN
-          # token: ${{ secrets.TARGET_REPO_TOKEN }}
+          fetch-depth: 1
 
       - name: 安装 Trivy
         uses: aquasecurity/trivy-action@0.28.0
         with:
           install-only: true
 
-      - name: 运行 Trivy 文件系统扫描
+      - name: 运行Trivy扫描
         run: |
           cd target-repo
-          SCAN_DIR="${{ inputs.subdirectory || '.' }}"
+          SCAN_DIR="${{ github.event.inputs.subdirectory || '.' }}"
           trivy fs \
-            --exit-code 1 \
+            --exit-code 0 \
             --severity CRITICAL,HIGH \
             --format sarif \
-            --output ../trivy.sarif \
-            "$SCAN_DIR" || true
-          cd ..
+            --output ../trivy-result.sarif \
+            "$SCAN_DIR"
 
-      - name: 上传 SARIF 到调度仓库 Security / Code scanning
+      - name: 上传SARIF报告到Code Scanning
         uses: github/codeql-action/upload-sarif@v3
         with:
-          sarif_file: trivy.sarif
-        if: always() && hashFiles('trivy.sarif') != ''
+          sarif_file: trivy-result.sarif
 
-      - name: 保存 SARIF 报告为 Artifact
+      - name: 保存报告Artifact
         uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: security-report
-          path: trivy.sarif
+          name: trivy-scan-report
+          path: trivy-result.sarif
           retention-days: 14
+
