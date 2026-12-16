@@ -11,4 +11,4 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - run: echo ${{ github.event.inputs.msg }}
+      - run: echo ${{github.event.inputs.msg}}
