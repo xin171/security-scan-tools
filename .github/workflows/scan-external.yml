@@ -1,4 +1,4 @@
-name: 测试手动工作流
+name: pp
 on:
   workflow_dispatch:
     inputs:
