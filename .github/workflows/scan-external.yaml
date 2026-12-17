@@ -1,40 +1,42 @@
-name: 外部仓库安全扫描
+name: External Repo Trivy Scan
+
 on:
   workflow_dispatch:
     inputs:
-      repo_url:
-        description: '目标仓库地址（https://github.com/xxx/xxx.git）'
+      repo:
+        description: 仓库，格式 owner/repo
         required: true
-      subdirectory:
-        description: '子目录（留空扫描根目录）'
-        required: false
-        default: ''
-
-permissions:
-  contents: read
-  security-events: write
+        type: string
+      ref:
+        description: 分支/tag/commit
+        required: true
+        default: main
+        type: string
 
 jobs:
   scan:
     runs-on: ubuntu-latest
+    permissions:
+      security-events: write
     steps:
-      - name: 检出目标仓库
+      - name: Checkout target repo
         uses: actions/checkout@v4
         with:
-          repository: ${{ github.event.inputs.repo_url }}
+          repository: ${{ github.event.inputs.repo }}
+          ref: ${{ github.event.inputs.ref }}
           path: target-repo
-          fetch-depth: 1
 
-      - name: Trivy 代码扫描
+      - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
-          scan-ref: 'target-repo/${{ github.event.inputs.subdirectory }}'
-          severity: 'CRITICAL,HIGH'
           format: 'sarif'
           output: 'trivy-result.sarif'
+          path: 'target-repo'
+          scanners: 'vuln,secret,config'
+          severity: 'CRITICAL,HIGH,MEDIUM,LOW'
 
-      - name: 上传 SARIF 报告
-        uses: github/codeql-action/upload-sarif@v3
+      - name: Upload Trivy scan results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: 'trivy-result.sarif'
