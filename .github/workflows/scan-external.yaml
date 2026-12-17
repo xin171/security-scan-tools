@@ -30,6 +30,7 @@ jobs:
         with:
           scan-type: 'fs'
           scan-ref: 'target-repo/${{ github.event.inputs.subdirectory }}'
+          scanners: 'vuln,secret,config'
           severity: 'CRITICAL,HIGH'
           format: 'sarif'
           output: 'trivy-result.sarif'
